@@ -1,8 +1,19 @@
 {
   "manifest_version": 3,
   "name": "YummyAnime Random Filter",
-  "version": "1.1.0",
-  "description": "Custom filters for YummyAnime random titles",
+  "version": "1.0.0",
+  "description": "Настраиваемые фильтры для кнопки «Случайное» на сайте Yummy Anime.",
+  "permissions": ["storage", "activeTab"],
+  "action": {
+    "default_title": "YummyAnime Random Filter",
+    "default_popup": "popup/popup.html"
+  },
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
   "content_scripts": [
     {
       "matches": [

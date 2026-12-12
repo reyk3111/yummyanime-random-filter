@@ -1,17 +1,21 @@
 (() => {
   "use strict";
   const MESSAGE_TYPE = "yummy-random-filter-settings";
+  const EXTENSION_STATE_MESSAGE = "yummy-random-filter-extension-state";
   const FILTER_KEYS = ["min_rating", "max_rating", "min_rating_counters", "max_rating_counters", "from_year", "to_year", "ep_from", "ep_to", "genres", "exclude_genres", "status", "types", "translates", "exclude_list"];
   let settings = { enabled: true, minRating: "", maxRating: "", minRatingCounters: 20, maxRatingCounters: "", fromYear: "", toYear: "", epFrom: "", epTo: "", genres: [], excludeGenres: [], statuses: [], types: [], translates: [], excludedLists: [] };
+  let extensionEnabled = false;
 
   window.addEventListener("message", (event) => {
     if (event.source === window && event.data?.type === MESSAGE_TYPE) settings = { ...settings, ...event.data.settings };
+    if (event.source === window && event.data?.type === EXTENSION_STATE_MESSAGE) extensionEnabled = Boolean(event.data.enabled);
   });
   const setValue = (params, name, value) => { if (value !== "" && value !== null && value !== undefined) params.set(name, String(value)); };
   const setArray = (params, name, values) => Array.isArray(values) && values.filter(Boolean).forEach((value) => params.append(name, value));
 
   function modifyUrl(input) {
     try {
+      if (!extensionEnabled) return input;
       const url = new URL(input, location.href);
       if (url.hostname !== location.hostname || url.pathname !== "/api/anime") return input;
       if (url.searchParams.get("sort") !== "random") return input;

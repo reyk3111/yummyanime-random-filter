@@ -3,14 +3,18 @@
   if (window.__yummyRandomFilterSettingsLoaded) return;
   window.__yummyRandomFilterSettingsLoaded = true;
   const STORAGE_KEY = "randomFilterSettings";
+  const EXTENSION_STATE_KEY = "yummyRandomFilterEnabled";
+  const EXTENSION_STATE_MESSAGE = "yummy-random-filter-extension-state";
   const defaults = { minRating: "", maxRating: "", minRatingCounters: 20, maxRatingCounters: "", fromYear: "", toYear: "", epFrom: "", epTo: "", genres: [], excludeGenres: [], statuses: [], types: [], translates: [], excludedLists: [] };
   let settings = { ...defaults };
   let genreCatalog = null;
   let genreGroups = [];
   let genreRequest = null;
   let openGenrePicker = null;
+  let extensionEnabled = true;
   const genreQueries = {};
   const send = () => window.postMessage({ type: "yummy-random-filter-settings", settings }, location.origin);
+  const sendExtensionState = () => window.postMessage({ type: EXTENSION_STATE_MESSAGE, enabled: extensionEnabled }, location.origin);
   const esc = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
   const readSettings = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) { return {}; } };
   const writeSettings = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -141,7 +145,8 @@
     if (tab.querySelector(".yrf-tab-icon svg")?.getAttribute("viewBox") !== "0 0 16 16") tab.querySelector(".yrf-tab-icon").innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-dice-5-fill" viewBox="0 0 16 16"><path d="M3 0a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V3a3 3 0 0 0-3-3zm2.5 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m8 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M5.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M8 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg>';
     [...nav.querySelectorAll(":scope > [role='button']")].filter((item) => item !== tab && !item.dataset.yrfClosesPanel).forEach((item) => { item.dataset.yrfClosesPanel = "true"; item.addEventListener("click", () => closePanel(dialog)); });
   }
-  function mount() { document.querySelector("#yummy-random-filter-menu")?.remove(); const dialog = getSettingsDialog(); if (dialog) ensureRandomTab(dialog); }
+  function mount() { document.querySelector("#yummy-random-filter-menu")?.remove(); const dialog = getSettingsDialog(); if (!extensionEnabled) { closePanel(dialog); document.querySelector("#yummy-random-filter-tab")?.remove(); return; } if (dialog) ensureRandomTab(dialog); }
+  function setExtensionEnabled(enabled) { extensionEnabled = Boolean(enabled); sendExtensionState(); mount(); }
 
   document.addEventListener("pointerdown", (event) => { if (!openGenrePicker || event.target.closest(".yrf-genre-picker")) return; openGenrePicker = null; renderGenrePickers(); }, true);
   document.addEventListener("change", (event) => { const input = event.target; if (!(input instanceof HTMLInputElement) || !input.closest("#yummy-random-filter-settings")) return; if (input.dataset.key) settings[input.dataset.key] = input.type === "checkbox" ? input.checked : input.value; if (input.dataset.array) { const values = new Set(settings[input.dataset.array]); input.checked ? values.add(input.value) : values.delete(input.value); settings[input.dataset.array] = [...values]; } if (input.dataset.key || input.dataset.array) save(); });
@@ -155,5 +160,5 @@
     if (!event.target.closest(".yrf-genre-picker") && openGenrePicker) { openGenrePicker = null; renderGenrePickers(); }
     if (event.target.closest("#yummy-random-filter-settings [data-action='reset']")) resetSettings();
   });
-  settings = { ...defaults, ...readSettings() }; if (settings.excludeWatched && !settings.excludedLists.includes("watched")) settings.excludedLists.push("watched"); delete settings.enabled; delete settings.excludeWatched; delete settings.epFrom; delete settings.epTo; send(); mount(); new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true }); addEventListener("hashchange", mount);
+  settings = { ...defaults, ...readSettings() }; if (settings.excludeWatched && !settings.excludedLists.includes("watched")) settings.excludedLists.push("watched"); delete settings.enabled; delete settings.excludeWatched; delete settings.epFrom; delete settings.epTo; send(); mount(); if (typeof chrome !== "undefined" && chrome.storage?.local) { chrome.storage.local.get(EXTENSION_STATE_KEY, (stored) => setExtensionEnabled(stored[EXTENSION_STATE_KEY] ?? true)); chrome.runtime.onMessage.addListener((message) => { if (message?.type === EXTENSION_STATE_MESSAGE) setExtensionEnabled(message.enabled); }); } else sendExtensionState(); new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true }); addEventListener("hashchange", mount);
 })();
