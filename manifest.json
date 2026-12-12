@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "YummyAnime Random Filter",
+  "version": "1.1.0",
+  "description": "Custom filters for YummyAnime random titles",
+  "content_scripts": [
+    {
+      "matches": [
+        "*://ru.yummy-ani.me/*",
+        "*://ru.yummyani.me/*",
+        "*://yummy-ani.me/*",
+        "*://old.yummy-ani.me/*",
+        "*://ru.yummyanime.me/*",
+        "*://yummyanime.me/*",
+        "*://old.yummyanime.me/*"
+      ],
+      "js": ["interceptor.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://ru.yummy-ani.me/*",
+        "*://ru.yummyani.me/*",
+        "*://yummy-ani.me/*",
+        "*://old.yummy-ani.me/*",
+        "*://ru.yummyanime.me/*",
+        "*://yummyanime.me/*",
+        "*://old.yummyanime.me/*"
+      ],
+      "js": ["settings.js"],
+      "css": ["settings.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
